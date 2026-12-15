@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isic-2592
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.metaltreatmentcoatingmachining.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isic-2592")
+  (:iri-base "https://itonami.cloud/ns/metal-treatment-coating-machining#")
+
+  (class :metal-treatment-coating-machining/ProductionBatch
+    (:extends [:kotoba/Resource])
+    (:implements [:metal-treatment-coating-machining/DomainGovernedArtifact])
+    (:primary-key :metal-treatment-coating-machining/entityId)
+    (:required [:metal-treatment-coating-machining/entityId :metal-treatment-coating-machining/productCategory :metal-treatment-coating-machining/batchWeightKg :metal-treatment-coating-machining/defectRatePercent])
+    (:invariant "A ProductionBatch cannot transition to shipment-ready state unless all linked SafetyConcern records are resolved and all linked TreatmentEqu")
+    (:meaning "Autonomous governor that coordinates production-batch lifecycle through a langgraph-clj StateGraph, enforcing quality and safety invariants"))
+
+  (class :metal-treatment-coating-machining/TreatmentEquipment
+    (:extends [:kotoba/Resource])
+    (:implements [:metal-treatment-coating-machining/DomainGovernedArtifact])
+    (:primary-key :metal-treatment-coating-machining/entityId)
+    (:required [:metal-treatment-coating-machining/entityId :metal-treatment-coating-machining/equipmentType :metal-treatment-coating-machining/lastMaintenanceDate :metal-treatment-coating-machining/operationalStatus :metal-treatment-coating-machining/maintenanceIntervalDays])
+    (:invariant "No TreatmentEquipment may have a MaintenanceSchedule with completed=false and scheduledDate older than lastMaintenanceDate plus maintenanceI")
+    (:meaning "Scheduling actor that monitors TreatmentEquipment maintenance intervals and triggers MaintenanceSchedule creation when overdue."))
+
+  (class :metal-treatment-coating-machining/SafetyConcern
+    (:extends [:kotoba/Resource])
+    (:implements [:metal-treatment-coating-machining/DomainGovernedArtifact])
+    (:primary-key :metal-treatment-coating-machining/entityId)
+    (:required [:metal-treatment-coating-machining/entityId :metal-treatment-coating-machining/concernType :metal-treatment-coating-machining/severityLevel :metal-treatment-coating-machining/reportedAt :metal-treatment-coating-machining/resolved])
+    (:invariant "A ShipmentOrder can only be dispatched when its linked ProductionBatch has defectRatePercent below the configured threshold and all linked S")
+    (:meaning "Coordinates outbound shipment of electroplated, anodized, coated, galvanized, heat-treated, and machined products from completed ProductionB"))
+
+  (class :metal-treatment-coating-machining/ShipmentOrder
+    (:extends [:kotoba/Resource])
+    (:implements [:metal-treatment-coating-machining/DomainGovernedArtifact])
+    (:primary-key :metal-treatment-coating-machining/entityId)
+    (:required [:metal-treatment-coating-machining/entityId :metal-treatment-coating-machining/shipmentMethod :metal-treatment-coating-machining/totalWeightKg :metal-treatment-coating-machining/dispatchedAt :metal-treatment-coating-machining/isDispatched])
+    (:invariant "Every AuditLedgerEntry must have a recordedAt timestamp that is monotonically non-decreasing within the ledger, and no entry may be updated")
+    (:meaning "Enforces immutability of the append-only audit ledger, ensuring no AuditLedgerEntry is modified or deleted after recording."))
+
+  (class :metal-treatment-coating-machining/MaintenanceSchedule
+    (:extends [:kotoba/Resource])
+    (:implements [:metal-treatment-coating-machining/DomainGovernedArtifact])
+    (:primary-key :metal-treatment-coating-machining/entityId)
+    (:required [:metal-treatment-coating-machining/entityId :metal-treatment-coating-machining/scheduledDate :metal-treatment-coating-machining/completed :metal-treatment-coating-machining/technicianId])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A scheduled maintenance event for a piece of treatment equipment."))
+
+  (class :metal-treatment-coating-machining/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:metal-treatment-coating-machining/DomainGovernedArtifact])
+    (:primary-key :metal-treatment-coating-machining/entityId)
+    (:required [:metal-treatment-coating-machining/entityId :metal-treatment-coating-machining/eventType :metal-treatment-coating-machining/recordedAt :metal-treatment-coating-machining/actorId])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "An append-only audit record capturing governance decisions and operational events in the plant."))
+
+  (relation :metal-treatment-coating-machining/batchUsesEquipment
+    (:from :metal-treatment-coating-machining/ProductionBatch)
+    (:to :metal-treatment-coating-machining/TreatmentEquipment)
+    (:foreign-key :metal-treatment-coating-machining/entityId))
+
+  (relation :metal-treatment-coating-machining/equipmentHasMaintenance
+    (:from :metal-treatment-coating-machining/TreatmentEquipment)
+    (:to :metal-treatment-coating-machining/MaintenanceSchedule)
+    (:foreign-key :metal-treatment-coating-machining/entityId))
+
+  (relation :metal-treatment-coating-machining/batchProducesShipment
+    (:from :metal-treatment-coating-machining/ProductionBatch)
+    (:to :metal-treatment-coating-machining/ShipmentOrder)
+    (:foreign-key :metal-treatment-coating-machining/entityId))
+
+  (relation :metal-treatment-coating-machining/equipmentRaisesSafetyConcern
+    (:from :metal-treatment-coating-machining/TreatmentEquipment)
+    (:to :metal-treatment-coating-machining/SafetyConcern)
+    (:foreign-key :metal-treatment-coating-machining/entityId))
+
+  (relation :metal-treatment-coating-machining/auditLedgerCoversBatch
+    (:from :metal-treatment-coating-machining/AuditLedgerEntry)
+    (:to :metal-treatment-coating-machining/ProductionBatch)
+    (:foreign-key :metal-treatment-coating-machining/entityId))
+
+  (action :metal-treatment-coating-machining/create-production-batch
+    (:target :metal-treatment-coating-machining/ProductionBatch)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Initiate a new production batch for metal treatment, coating, or machining with product category, weight, and defect-rate tracking."))
+
+  (action :metal-treatment-coating-machining/schedule-equipment-maintenance
+    (:target :metal-treatment-coating-machining/MaintenanceSchedule)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create a maintenance schedule entry for a piece of treatment equipment based on its maintenance interval."))
+
+  (action :metal-treatment-coating-machining/flag-safety-concern
+    (:target :metal-treatment-coating-machining/SafetyConcern)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Raise a new safety concern (worker-safety, materials-safety, or resource-efficiency) with severity classification."))
+
+  (action :metal-treatment-coating-machining/dispatch-shipment-order
+    (:target :metal-treatment-coating-machining/ShipmentOrder)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Mark a shipment order as dispatched and record the dispatch timestamp for treated/coated/machined products."))
+
+  (action :metal-treatment-coating-machining/record-audit-ledger-entry
+    (:target :metal-treatment-coating-machining/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Append a new entry to the append-only audit ledger capturing a governance or operational event."))
+
+)
