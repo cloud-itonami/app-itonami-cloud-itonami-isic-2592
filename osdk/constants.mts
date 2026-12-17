@@ -1,11 +1,33 @@
 export const REPO_FULL_NAME = "cloud-itonami/app-itonami-cloud-itonami-isic-2592" as const;
 export const ONTOLOGY_RID = "ri.ontology.main.ontology.cloud-itonami-app-itonami-cloud-itonami-isic-259-v1" as const;
-export const ONTOLOGY_NAMESPACE = "cloud.itonami.metaltreatmentcoatingmachining" as const;
+export const ONTOLOGY_NAMESPACE = "cloud.itonami.isic2592" as const;
 export const ONTOLOGY_API_NAME = "cloudItonamiAppItonamiCloudItonamiIsic2592" as const;
-export const ONTOLOGY_DISPLAY_NAME = "Metal Treatment & Coating Machining Plant Operations" as const;
-export const ONTOLOGY_SUMMARY = "Ontology for an ISIC Rev.5 2592 metal-treatment/coating/machining job shop coordinating production batches, equipment maintenance, safety flags, and shipment dispatch across an electroplating-to-CNC-m" as const;
-export const INTERFACE_API_NAME = "DomainGovernedArtifact" as const;
-export const SDK_PACKAGE_NAME = "@itonami/metal-treatment-coating-machining-osdk/1" as const;
+export const ONTOLOGY_DISPLAY_NAME = "ISIC-2592 Canonical Taxonomy" as const;
+export const ONTOLOGY_SUMMARY = "ISIC-2592: cloud-itonami-isic-2592: Treatment and coating of metals; machining" as const;
+export const INTERFACE_API_NAME = "gov.DomainGovernedArtifact" as const;
+export const CROSS_ONTOLOGY_MODE = true as const;
+export const ONTOLOGY_VERIFICATION_STATE = "confirmed" as const;
+export const CANONICAL_PARENT_OBJECT = "oac.BunruiTaikeiScheme" as const;
+export const CANONICAL_PARENT_INTERFACE = "oac.SangyoKeizaiBunrui" as const;
+export const IMPORTED_ONTOLOGY_REFS = ["west-manifest.governance-core (gov.DomainGovernedArtifact, gov.RepositoryAnchor)","itonami.oac.keisan.shushu (oac.BunruiTaikeiScheme)"] as const;
+export const CROSS_ONTOLOGY_LINKS = [
+  {
+    "apiName": "isic2592ToRepositoryAnchor",
+    "fromObject": "Isic2592SchemeEntry",
+    "targetObject": "gov.RepositoryAnchor",
+    "targetOntology": "west-manifest.governance-core",
+    "foreignKey": "repositoryAnchorId"
+  },
+  {
+    "apiName": "isic2592ToCanonicalParent",
+    "fromObject": "Isic2592SchemeEntry",
+    "targetObject": "oac.BunruiTaikeiScheme",
+    "targetOntology": "itonami.oac.keisan.shushu",
+    "foreignKey": "canonicalTargetId"
+  }
+] as const;
+export const MD_DOCS_INDEXED = 10 as const;
+export const SDK_PACKAGE_NAME = "@itonami/isic-2592-osdk/1" as const;
 export const GREEN_CROSS_ADR = "ADR-2608130100" as const;
 export const CREDENTIAL_CARDS_ADR = "ADR-0093" as const;
 export const RESERVED_YATAVERSE_PORT = 8788 as const;
@@ -17,33 +39,23 @@ export const GOVERNANCE_STATUSES = ["admitted", "passed", "recorded", "blocked"]
 export type GovernanceStatus = (typeof GOVERNANCE_STATUSES)[number];
 
 export const OBJECT_TYPE_PRIMARY_KEYS = {
-  "ProductionBatch": "entityId",
-  "TreatmentEquipment": "entityId",
-  "SafetyConcern": "entityId",
-  "ShipmentOrder": "entityId",
-  "MaintenanceSchedule": "entityId",
-  "AuditLedgerEntry": "entityId"
+  "Isic2592SchemeEntry": "schemeEntryId",
+  "Isic2592ConceptNode": "conceptNodeId",
+  "Isic2592CrosswalkEdge": "crosswalkEdgeId",
+  "Isic2592Receipt": "receiptId"
 } as const;
 export const ACTION_BINDINGS = {
-  "create-production-batch": {
-    "objectType": "ProductionBatch",
-    "primaryKey": "entityId"
+  "confirm-taxonomy-scheme": {
+    "objectType": "Isic2592SchemeEntry",
+    "primaryKey": "schemeEntryId"
   },
-  "schedule-equipment-maintenance": {
-    "objectType": "MaintenanceSchedule",
-    "primaryKey": "entityId"
+  "register-concept-node": {
+    "objectType": "Isic2592ConceptNode",
+    "primaryKey": "conceptNodeId"
   },
-  "flag-safety-concern": {
-    "objectType": "SafetyConcern",
-    "primaryKey": "entityId"
-  },
-  "dispatch-shipment-order": {
-    "objectType": "ShipmentOrder",
-    "primaryKey": "entityId"
-  },
-  "record-audit-ledger-entry": {
-    "objectType": "AuditLedgerEntry",
-    "primaryKey": "entityId"
+  "record-crosswalk-edge": {
+    "objectType": "Isic2592CrosswalkEdge",
+    "primaryKey": "crosswalkEdgeId"
   }
 } as const;
 export type ActionApiName = keyof typeof ACTION_BINDINGS;
